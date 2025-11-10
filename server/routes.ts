@@ -2,8 +2,36 @@ import type { Express } from "express";
 import { createServer, type Server } from "http";
 import { storage } from "./storage";
 import { studentProfileSchema } from "@shared/schema";
+import { setupAuth, isAuthenticated } from "./replitAuth";
 
 export async function registerRoutes(app: Express): Promise<Server> {
+  // Auth middleware - only setup if SESSION_SECRET is available
+  const hasAuthConfig = process.env.SESSION_SECRET && process.env.REPL_ID;
+  if (hasAuthConfig) {
+    await setupAuth(app);
+  }
+
+  // Auth user endpoint - returns user if authenticated, null otherwise
+  app.get('/api/auth/user', async (req: any, res) => {
+    // If auth is not configured, return null
+    if (!hasAuthConfig) {
+      return res.json(null);
+    }
+
+    // Check if user is authenticated
+    if (!req.isAuthenticated() || !req.user?.claims?.sub) {
+      return res.json(null);
+    }
+
+    try {
+      const userId = req.user.claims.sub;
+      const user = await storage.getUser(userId);
+      res.json(user);
+    } catch (error) {
+      console.error("Error fetching user:", error);
+      res.json(null);
+    }
+  });
   // Get all colleges
   app.get("/api/colleges", async (_req, res) => {
     try {

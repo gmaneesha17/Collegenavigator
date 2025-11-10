@@ -9,8 +9,10 @@ import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import { Badge } from "@/components/ui/badge";
-import { GraduationCap, MapPin, IndianRupee, BookOpen, Sparkles, TrendingUp, Award, X } from "lucide-react";
+import { GraduationCap, MapPin, IndianRupee, BookOpen, Sparkles, TrendingUp, Award, X, LogIn, LogOut, User as UserIcon } from "lucide-react";
 import { useLocation } from "wouter";
+import { useAuth } from "@/hooks/useAuth";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 
 const INDIAN_STATES = [
   "Andhra Pradesh", "Telangana", "Karnataka", "Tamil Nadu", "Kerala",
@@ -31,6 +33,7 @@ const SPECIALIZATIONS = [
 export default function Home() {
   const [, setLocation] = useLocation();
   const [selectedSpecs, setSelectedSpecs] = useState<string[]>([]);
+  const { user, isAuthenticated } = useAuth();
   
   const form = useForm<StudentProfile>({
     resolver: zodResolver(studentProfileSchema),
@@ -69,6 +72,53 @@ export default function Home() {
 
   return (
     <div className="min-h-screen bg-gradient-to-b from-primary/5 via-background to-background">
+      {/* Header with Auth */}
+      <header className="border-b">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4">
+          <div className="flex justify-between items-center">
+            <div className="flex items-center gap-2">
+              <GraduationCap className="w-6 h-6 text-primary" />
+              <span className="font-semibold text-lg">College Finder</span>
+            </div>
+            
+            {isAuthenticated && user ? (
+              <div className="flex items-center gap-3">
+                <div className="flex items-center gap-2">
+                  <Avatar className="h-8 w-8">
+                    <AvatarImage src={user.profileImageUrl || undefined} alt={user.firstName || "User"} />
+                    <AvatarFallback>
+                      <UserIcon className="h-4 w-4" />
+                    </AvatarFallback>
+                  </Avatar>
+                  <span className="text-sm font-medium hidden sm:inline">
+                    {user.firstName || user.email}
+                  </span>
+                </div>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => window.location.href = '/api/logout'}
+                  data-testid="button-logout"
+                >
+                  <LogOut className="w-3 h-3 mr-1" />
+                  Logout
+                </Button>
+              </div>
+            ) : (
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => window.location.href = '/api/login'}
+                data-testid="button-login"
+              >
+                <LogIn className="w-3 h-3 mr-1" />
+                Sign In
+              </Button>
+            )}
+          </div>
+        </div>
+      </header>
+
       {/* Hero Section */}
       <section className="relative py-16 md:py-24 px-4">
         <div className="max-w-7xl mx-auto text-center">
