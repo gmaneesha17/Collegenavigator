@@ -83,9 +83,13 @@ export default {
         },
       },
       fontFamily: {
-        sans: ["var(--font-sans)"],
+        sans: ["Inter", "system-ui", "sans-serif"],
         serif: ["var(--font-serif)"],
         mono: ["var(--font-mono)"],
+      },
+      boxShadow: {
+        'card': '0 2px 8px -2px rgba(0, 0, 0, 0.1)',
+        'card-hover': '0 4px 16px -4px rgba(0, 0, 0, 0.15)',
       },
       keyframes: {
         "accordion-down": {

@@ -1,13 +1,67 @@
 import type { Express } from "express";
 import { createServer, type Server } from "http";
 import { storage } from "./storage";
+import { studentProfileSchema } from "@shared/schema";
 
 export async function registerRoutes(app: Express): Promise<Server> {
-  // put application routes here
-  // prefix all routes with /api
+  // Get all colleges
+  app.get("/api/colleges", async (_req, res) => {
+    try {
+      const colleges = await storage.getAllColleges();
+      res.json(colleges);
+    } catch (error) {
+      console.error("Error fetching colleges:", error);
+      res.status(500).json({ error: "Failed to fetch colleges" });
+    }
+  });
 
-  // use storage to perform CRUD operations on the storage interface
-  // e.g. storage.insertUser(user) or storage.getUserByUsername(username)
+  // Get college by ID
+  app.get("/api/colleges/:id", async (req, res) => {
+    try {
+      const college = await storage.getCollegeById(req.params.id);
+      if (!college) {
+        return res.status(404).json({ error: "College not found" });
+      }
+      res.json(college);
+    } catch (error) {
+      console.error("Error fetching college:", error);
+      res.status(500).json({ error: "Failed to fetch college" });
+    }
+  });
+
+  // Get colleges by state
+  app.get("/api/colleges/state/:state", async (req, res) => {
+    try {
+      const colleges = await storage.getCollegesByState(req.params.state);
+      res.json(colleges);
+    } catch (error) {
+      console.error("Error fetching colleges by state:", error);
+      res.status(500).json({ error: "Failed to fetch colleges" });
+    }
+  });
+
+  // Get personalized recommendations
+  app.post("/api/recommendations", async (req, res) => {
+    try {
+      // Validate request body
+      const validationResult = studentProfileSchema.safeParse(req.body);
+      
+      if (!validationResult.success) {
+        return res.status(400).json({ 
+          error: "Invalid profile data",
+          details: validationResult.error.errors 
+        });
+      }
+
+      const profile = validationResult.data;
+      const recommendations = await storage.getRecommendations(profile);
+      
+      res.json(recommendations);
+    } catch (error) {
+      console.error("Error generating recommendations:", error);
+      res.status(500).json({ error: "Failed to generate recommendations" });
+    }
+  });
 
   const httpServer = createServer(app);
 

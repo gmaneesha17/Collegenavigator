@@ -1,37 +1,45 @@
-import { type User, type InsertUser } from "@shared/schema";
-import { randomUUID } from "crypto";
-
-// modify the interface with any CRUD methods
-// you might need
+import { type College, type StudentProfile, type Recommendation } from "@shared/schema";
+import { COLLEGES_DATABASE } from "./colleges-data";
+import { RecommendationEngine } from "./recommendation-engine";
 
 export interface IStorage {
-  getUser(id: string): Promise<User | undefined>;
-  getUserByUsername(username: string): Promise<User | undefined>;
-  createUser(user: InsertUser): Promise<User>;
+  getAllColleges(): Promise<College[]>;
+  getCollegeById(id: string): Promise<College | undefined>;
+  getCollegesByState(state: string): Promise<College[]>;
+  getRecommendations(profile: StudentProfile): Promise<Recommendation[]>;
 }
 
 export class MemStorage implements IStorage {
-  private users: Map<string, User>;
+  private colleges: Map<string, College>;
+  private recommendationEngine: RecommendationEngine;
 
   constructor() {
-    this.users = new Map();
+    this.colleges = new Map();
+    this.recommendationEngine = new RecommendationEngine();
+    
+    // Load colleges into memory
+    COLLEGES_DATABASE.forEach(college => {
+      this.colleges.set(college.id, college);
+    });
   }
 
-  async getUser(id: string): Promise<User | undefined> {
-    return this.users.get(id);
+  async getAllColleges(): Promise<College[]> {
+    return Array.from(this.colleges.values());
   }
 
-  async getUserByUsername(username: string): Promise<User | undefined> {
-    return Array.from(this.users.values()).find(
-      (user) => user.username === username,
+  async getCollegeById(id: string): Promise<College | undefined> {
+    return this.colleges.get(id);
+  }
+
+  async getCollegesByState(state: string): Promise<College[]> {
+    return Array.from(this.colleges.values()).filter(
+      college => college.state === state
     );
   }
 
-  async createUser(insertUser: InsertUser): Promise<User> {
-    const id = randomUUID();
-    const user: User = { ...insertUser, id };
-    this.users.set(id, user);
-    return user;
+  async getRecommendations(profile: StudentProfile): Promise<Recommendation[]> {
+    const allColleges = await this.getAllColleges();
+    return this.recommendationEngine.generateRecommendations(profile, allColleges);
   }
 }
 
